@@ -1,6 +1,5 @@
 package gui.controllers;
 
-import calendar.JobLoader;
 import com.calendarfx.model.Calendar;
 import com.calendarfx.model.Entry;
 import com.calendarfx.view.CalendarView;
@@ -10,6 +9,8 @@ import javafx.fxml.FXML;
 import javafx.scene.layout.StackPane;
 
 import com.calendarfx.model.CalendarSource;
+import jobs.JobService;
+import jobs.JobServiceInterface;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -39,20 +40,27 @@ public class CalendarController {
             //Automatically display the week view
             calendarView.showWeekPage();
 
-            JobLoader jobLoader = new JobLoader();
-            jobLoader.loadAllJobsTest(this);;
+            //Load in all the jobs
+            JobServiceInterface jobService = new JobService();
+
+            //Loading the jobs should happen on a background thread
+            Thread jobLoader = new Thread(
+                    () -> jobService.loadAllJobs(this), "job-loader"
+            );
+            jobLoader.setDaemon(true);
+            jobLoader.start();
         }
 
-        //TODO: Add documentation
-        //Take in the job as a String
-        public void addJob(String jobContent) {
+    /**
+     * Converts a job into a CalendarFX entry and adds it to the calendar. The dates and times of the entry are the
+     * scheduled dates and times of the jobs.
+     * @param jobContent Content of the job
+     */
+    public void addJob(String jobContent) {
             JsonObject jobJsonObject = JsonParser.parseString(jobContent).getAsJsonObject();
 
             //Create an entry object
             Entry<String> job = new Entry<>(jobJsonObject.get("title").getAsString());
-
-            //TODO: Maybe put it in its own function to make it neater
-            //Set the job date and time (scheduled)
 
             //Get the scheduled time
             String scheduledStart = jobJsonObject.get("scheduled_start_time").getAsString();
@@ -60,17 +68,22 @@ public class CalendarController {
 
             job.setInterval(
                     //Start date
-                    LocalDate.of(Integer.parseInt(scheduledStart.substring(0, 4)), Integer.parseInt(scheduledStart.substring(5, 7)), Integer.parseInt(scheduledStart.substring(8, 10))),
+                    LocalDate.of(Integer.parseInt(scheduledStart.substring(0, 4)),
+                            Integer.parseInt(scheduledStart.substring(5, 7)), Integer.parseInt(scheduledStart.substring(8, 10))),
                     //Start time
-                    LocalTime.of(Integer.parseInt(scheduledStart.substring(11, 13)), Integer.parseInt(scheduledStart.substring(14,16))),
+                    LocalTime.of(Integer.parseInt(scheduledStart.substring(11, 13)),
+                            Integer.parseInt(scheduledStart.substring(14,16))),
                     //End date
-                    LocalDate.of(Integer.parseInt(scheduledEnd.substring(0, 4)), Integer.parseInt(scheduledEnd.substring(5, 7)), Integer.parseInt(scheduledEnd.substring(8, 10))),
+                    LocalDate.of(Integer.parseInt(scheduledEnd.substring(0, 4)),
+                            Integer.parseInt(scheduledEnd.substring(5, 7)), Integer.parseInt(scheduledEnd.substring(8, 10))),
                     //End time
-                    LocalTime.of(Integer.parseInt(scheduledEnd.substring(11, 13)), Integer.parseInt(scheduledEnd.substring(14,16)))
+                    LocalTime.of(Integer.parseInt(scheduledEnd.substring(11, 13)),
+                            Integer.parseInt(scheduledEnd.substring(14,16)))
             );
 
             //Set the location
-            job.setLocation(jobJsonObject.get("address_line_1") + ", " + jobJsonObject.get("address_line_2") + ", " + jobJsonObject.get("city") + ", " + jobJsonObject.get("post_code"));
+            job.setLocation(jobJsonObject.get("address_line_1") + ", " + jobJsonObject.get("address_line_2") + ", " +
+                    jobJsonObject.get("city") + ", " + jobJsonObject.get("post_code"));
 
             //Add the job to the calendar
             jobsCalendar.addEntry(job);
