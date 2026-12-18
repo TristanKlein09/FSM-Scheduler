@@ -121,7 +121,7 @@ public class LoginController {
                     Platform.runLater(() -> {
                         try {
                             guiHandler.closeView(stage);
-                            guiHandler.loadMainView();
+                            guiHandler.loadCalendarView();
                         } catch (Exception e) {
                             throw new RuntimeException(e);
                         }

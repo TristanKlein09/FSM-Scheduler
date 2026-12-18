@@ -30,13 +30,13 @@ public class GuiHandler {
     }
 
     /**
-     * Responsible for displaying and configuring the main application view. It does this by loading in {@code schedulerMainView.fxml},
+     * Responsible for displaying and configuring the main application view. It does this by loading in {@code calendarView.fxml},
      * and applying the {@code styles.css} stylesheet.
      * @throws IOException Required by {@code loader.load()}
      */
-    public void loadMainView() throws IOException {
+    public void loadCalendarView() throws IOException {
         //Loading in the FXML file
-        FXMLLoader loader = new FXMLLoader(GuiHandler.class.getResource("/schedulerMainView.fxml"));
+        FXMLLoader loader = new FXMLLoader(GuiHandler.class.getResource("/calendarView.fxml"));
         Parent root = loader.load();
 
         Scene scene = new Scene(root);
