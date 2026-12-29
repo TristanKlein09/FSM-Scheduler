@@ -5,28 +5,50 @@ import com.calendarfx.model.Entry;
 import com.calendarfx.view.CalendarView;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TitledPane;
 import javafx.scene.layout.StackPane;
 
 import com.calendarfx.model.CalendarSource;
+import javafx.scene.layout.VBox;
 import jobs.JobService;
 import jobs.JobServiceInterface;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
 
 public class CalendarController {
 
         @FXML
         private StackPane calendarContainer;
+        @FXML
+        private VBox jobVBox; //VBox with the job creation
+        @FXML
+        private Button createJobButton;
+        @FXML
+        private TitledPane formPane;
+        @FXML
+        private Button addQuestionButton;
+        @FXML
+        private VBox formVBox;
 
         private CalendarView calendarView;
-
         private Calendar jobsCalendar;
+
+        //List of all the questions
+        private List<TextField> questions = new ArrayList<>();
 
         @FXML
         public void initialize() {
             calendarView = new CalendarView(); //Main calendarFX component
+            //Disable CalendarFX's built-in creation
+            calendarView.setEntryFactory(parameter -> null);
+
             jobsCalendar = new Calendar("Jobs"); //Calendar specifically for jobs
             jobsCalendar.setStyle(Calendar.Style.STYLE1); //Set colour style
             // Create a calendar source to group together calendars
@@ -49,6 +71,12 @@ public class CalendarController {
             );
             jobLoader.setDaemon(true);
             jobLoader.start();
+
+            //Adds a listener to the formPane to detect if the form pane is expanded or not
+            formPane.expandedProperty().addListener((observable, oldValue, newValue) -> {
+
+            });
+
         }
 
     /**
@@ -87,5 +115,30 @@ public class CalendarController {
 
             //Add the job to the calendar
             jobsCalendar.addEntry(job);
-        }
     }
+
+    @FXML
+    public void onCreateJobPressed() {
+        //Reads all the information from the form field and processes it into a form json
+
+        //Reads all the information from the job field  and processes it into a job json
+
+        //TODO: Algorithm to check the job
+
+        //Creates a new job on the server
+
+        //If successful adds the job to the calendar
+    }
+
+    /**
+     * Adds a new text field to the forms' VBox. It also adds the new field to the questions list
+     */
+    @FXML
+    public void onQuestionButtonPressed() {
+        TextField titleField = new TextField();
+        titleField.setPromptText("Question title");
+        formVBox.getChildren().add(titleField);
+
+        questions.add(titleField);
+    }
+}
