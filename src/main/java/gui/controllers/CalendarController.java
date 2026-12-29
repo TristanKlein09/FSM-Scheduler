@@ -1,5 +1,7 @@
 package gui.controllers;
 
+import auth.AuthService;
+import client.HttpClient;
 import com.calendarfx.model.Calendar;
 import com.calendarfx.model.Entry;
 import com.calendarfx.view.CalendarView;
@@ -7,9 +9,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.scene.control.Button;
-import javafx.scene.control.TextField;
-import javafx.scene.control.TitledPane;
+import javafx.scene.control.*;
 import javafx.scene.layout.StackPane;
 
 import com.calendarfx.model.CalendarSource;
@@ -18,24 +18,60 @@ import jobs.JobService;
 import jobs.JobServiceInterface;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.List;
 
 public class CalendarController {
 
+        private static final DateTimeFormatter TIME_INPUT_FORMAT = DateTimeFormatter.ofPattern("HH:mm").withResolverStyle(ResolverStyle.STRICT);
+        private static final DateTimeFormatter SCHEDULED_TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
         @FXML
         private StackPane calendarContainer;
         @FXML
         private VBox jobVBox; //VBox with the job creation
+
+        //Fields in create job
+        @FXML
+        private TextField title;
+        @FXML
+        private TextArea description;
+        @FXML
+        private TextField addressLine1;
+        @FXML
+        private TextField addressLine2;
+        @FXML
+        private TextField city;
+        @FXML
+        private TextField postCode;
+        @FXML
+        private ComboBox<String> priority;
+        @FXML
+        private DatePicker startTime;
+        @FXML
+        private TextField startTimeInput;
+        @FXML
+        private DatePicker endTime;
+        @FXML
+        private TextField endTimeInput;
+        @FXML
+        private TextField assignedTo;
         @FXML
         private Button createJobButton;
+
         @FXML
         private TitledPane formPane;
         @FXML
         private Button addQuestionButton;
         @FXML
         private VBox formVBox;
+        @FXML
+        private TextField formTitle;
 
         private CalendarView calendarView;
         private Calendar jobsCalendar;
@@ -72,12 +108,61 @@ public class CalendarController {
             jobLoader.setDaemon(true);
             jobLoader.start();
 
-            //Adds a listener to the formPane to detect if the form pane is expanded or not
-            formPane.expandedProperty().addListener((observable, oldValue, newValue) -> {
-
-            });
+            //Add option to the priority combobox
+            priority.getItems().addAll(
+                    "High",
+                    "Medium",
+                    "Low"
+            );
 
         }
+
+    /**
+     * Collects the values from the text fields in the form section and parses them into the correct from json
+     * @return A Json as a String
+     */
+    private String parseForm() {
+        JsonObject form = new JsonObject();
+
+        for (TextField question : questions) {
+            String questionText = question.getText().trim();
+            if (!questionText.isEmpty()) {
+                form.addProperty(questionText, "");
+            }
+        }
+
+        return form.toString();
+    }
+
+    /**
+     * Collects the values from the text fields in the job section and parses them into the correct job json
+     * @return A Json as a String
+     */
+    private String parseJob() {
+        JsonObject job = new JsonObject();
+        job.addProperty("title", title.getText().trim());
+        job.addProperty("description", description.getText().trim());
+        job.addProperty("priority", priority.getValue());
+        job.addProperty("status", "");
+        job.addProperty("scheduled_start_time", formatScheduledTime(startTime, startTimeInput));
+        job.addProperty("scheduled_end_time", formatScheduledTime(endTime, endTimeInput));
+        job.addProperty("actual_start_time", "");
+        job.addProperty("actual_end_time", "");
+        job.addProperty("form_name", formTitle.getText().trim());
+        job.addProperty("assigned_to", assignedTo.getText().trim());
+        job.addProperty("created_by", AuthService.getInstance().getUsername());
+        job.addProperty("address_line_1", addressLine1.getText().trim());
+        job.addProperty("address_line_2", addressLine2.getText().trim());
+        job.addProperty("city", city.getText().trim());
+        job.addProperty("post_code", postCode.getText().trim());
+
+        return job.toString();
+    }
+
+    private String formatScheduledTime(DatePicker date, TextField time) {
+        LocalDateTime scheduledTime = LocalDateTime.of(date.getValue(), LocalTime.parse(time.getText().trim(), TIME_INPUT_FORMAT));
+        return scheduledTime.format(SCHEDULED_TIME_FORMAT);
+    }
 
     /**
      * Converts a job into a CalendarFX entry and adds it to the calendar. The dates and times of the entry are the
@@ -117,15 +202,90 @@ public class CalendarController {
             jobsCalendar.addEntry(job);
     }
 
+    /**
+     * Validates the input fields for the jobs and forms. Checks if any of the fields in the job are null,
+     * apart from description and address line 2. Also checks if the time is in the correct format.
+     * @return A List of Strings containing any errors
+     */
+    private List<String> validateFields() {
+        List<String> errors = new ArrayList<>();
+
+        if (title.getText().isBlank()) errors.add("Enter a job title");
+        if (addressLine1.getText().isBlank()) errors.add("Enter address line 1");
+        if (city.getText().isBlank()) errors.add("Enter a city");
+        if (postCode.getText().isBlank()) errors.add("Enter a post code");
+        if (priority.getValue() == null) errors.add("Choose a priority");
+        if (assignedTo.getText().isBlank()) errors.add("Enter who the job is assigned to");
+        if (startTime.getValue() == null) errors.add("Choose a start date");
+        if (endTime.getValue() == null) errors.add("Choose an end date");
+        LocalTime startClock = validateTime(startTimeInput, "start", errors);
+        LocalTime endClock = validateTime(endTimeInput, "end", errors);
+
+        if (startTime.getValue() != null && endTime.getValue() != null
+                && startClock != null && endClock != null
+                && LocalDateTime.of(endTime.getValue(), endClock)
+                .isBefore(LocalDateTime.of(startTime.getValue(), startClock))) {
+            errors.add("The end date and time must be on or after the start date and time");
+        }
+
+        return errors;
+    }
+
+    /**
+     * Validates the time input to check it follows the correct formatting
+     * @param timeInput
+     * @param label whether the start or end time was used
+     * @param errors A String List to add any errors to
+     * @return
+     */
+    private LocalTime validateTime(TextField timeInput, String label, List<String> errors) {
+        String value = timeInput.getText().trim();
+
+        //Check for empty input
+        if (value.isEmpty()) {
+            errors.add("Choose a " + label + " time");
+            return null;
+        }
+
+        //Checks if the time is formatted correctly
+        try {
+            return LocalTime.parse(value, TIME_INPUT_FORMAT);
+        } catch (DateTimeParseException exception) {
+            errors.add("Enter a valid " + label + " time in HH:mm format");
+            return null;
+        }
+    }
+
     @FXML
     public void onCreateJobPressed() {
+        //Validating input
+        //Stores a list of the errors caused by invalid input to be displayed in alert box
+        List<String> errors = validateFields();
+
+        if (!errors.isEmpty()) { //If there are any errors create an alert box
+            Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.setTitle("Invalid job");
+            alert.setHeaderText("Please check the job details.");
+            alert.setContentText(String.join("\n", errors));
+            alert.showAndWait();
+            return;
+        }
+
         //Reads all the information from the form field and processes it into a form json
+        String form = parseForm();
 
         //Reads all the information from the job field  and processes it into a job json
+        String job = parseJob();
+
+        System.out.println(form);
+        System.out.println(job);
 
         //TODO: Algorithm to check the job
 
         //Creates a new job on the server
+        HttpClient client = HttpClient.getInstance();
+        HttpRequest
+        client.sendHttpRequestObj();
 
         //If successful adds the job to the calendar
     }

@@ -140,6 +140,33 @@ public class HttpClient {
         }
     }
 
+    /**
+     * Sends a request to create a form and returns the server response.
+     * @param formName Name of the form to create
+     * @param body JSON body for the form
+     * @return The server response
+     */
+    public HttpResponse createForm(String formName, String body) {
+        HttpRequest request = new HttpRequest("POST", "/models/forms/" + formName, "Scheduler",
+                "text/plain", "application/json", "keep-alive", body);
+        sendHttpRequestObj(request);
+        return createResponse();
+    }
+
+    /**
+     * Sends a request to create a job and returns the server response.
+     * @param body JSON body for the job
+     * @return The server response
+     */
+    public HttpResponse createJob(String body) {
+        HttpRequest request = new HttpRequest("POST", "/models/jobs", "Scheduler",
+                "text/plain", "application/json", "keep-alive", body);
+        sendHttpRequestObj(request);
+        return createResponse();
+    }
+
+
+
     //----- Getters and setters -----
     public static HttpClient getInstance() {
         if (instance == null) {

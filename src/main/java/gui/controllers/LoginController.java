@@ -1,5 +1,6 @@
 package gui.controllers;
 
+import auth.AuthService;
 import client.HttpClient;
 import gui.GuiHandler;
 import javafx.animation.Interpolator;
@@ -115,6 +116,8 @@ public class LoginController {
                 Pair<Boolean, String> loginPair = httpClient.login(username, password);
 
                 if (loginPair.key()) {
+                    AuthService.getInstance().setUsername(username);
+
                     //Load the scheduler main view and close the login view
                     GuiHandler guiHandler = GuiHandler.getInstance();
                     Stage stage = (Stage) this.buttonLogin.getScene().getWindow();
