@@ -155,6 +155,24 @@ public class HttpClient {
     }
 
     /**
+     * Sends a request to get a form and returns the server's response
+     * @param formName The name of the form can be with or without underscores
+     * @return
+     */
+    public HttpResponse getForm(String formName) {
+        if (!formName.contains("_") ||formName.contains(" ")) { //Changes the form name to the correct format containing underscores
+            formName = formName.replace(" ", "_");
+        }
+
+        formName = formName.replace("\"", "");
+
+        HttpRequest request = new HttpRequest("GET", "/models/forms/" + formName, "Scheduler",
+                "application/json", "text/plain", "keep-alive", "");
+        sendHttpRequestObj(request);
+        return createResponse();
+    }
+
+    /**
      * Sends a request to create a job and returns the server response.
      * @param body JSON body for the job
      * @return The server response

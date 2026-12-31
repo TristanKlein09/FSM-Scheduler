@@ -42,6 +42,8 @@
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.SeparatorMenuItem?>
 <?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.TitledPane?>
@@ -95,55 +97,70 @@
             <SplitPane dividerPositions="0.753441802252816" BorderPane.alignment="CENTER">
                <items>
                   <StackPane fx:id="calendarContainer" prefHeight="150.0" prefWidth="200.0" />
-                  <ScrollPane fitToHeight="true" fitToWidth="true">
-                     <content>
-                        <VBox fx:id="jobVBox" prefHeight="200.0" prefWidth="100.0">
-                           <children>
-                              <TitledPane animated="false" text="Add Job" VBox.vgrow="ALWAYS">
+                  <TabPane fx:id="jobTabPane">
+                     <tabs>
+                        <Tab fx:id="viewJobTab" text="View Job">
+                           <content>
+                              <VBox fx:id="viewJobVBox" prefHeight="200.0" prefWidth="100.0" />
+                           </content>
+                        </Tab>
+                        <Tab fx:id="viewFormTab" text="View Form">
+                           <content>
+                              <VBox fx:id="viewFormVBox" prefHeight="200.0" prefWidth="100.0" />
+                           </content>
+                        </Tab>
+                        <Tab text="Create Job">
+                           <content>
+                              <ScrollPane fitToHeight="true" fitToWidth="true">
                                  <content>
-                                    <VBox maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" prefHeight="200.0" prefWidth="100.0">
+                                    <VBox fx:id="jobVBox" prefHeight="200.0" prefWidth="100.0">
                                        <children>
-                                          <Label text="Title" />
-                                          <TextField fx:id="title" />
-                                          <Label text="Description" />
-                                          <TextArea fx:id="description" prefHeight="200.0" prefWidth="200.0" />
-                                          <Label text="Address line 1" />
-                                          <TextField fx:id="addressLine1" />
-                                          <Label text="Address line 2" />
-                                          <TextField fx:id="addressLine2" />
-                                          <Label text="City" />
-                                          <TextField fx:id="city" />
-                                          <Label text="Post code" />
-                                          <TextField fx:id="postCode" />
-                                          <Label text="Priority" />
-                                          <ComboBox fx:id="priority" prefWidth="150.0" />
-                                          <Label text="Start time" />
-                                          <DatePicker fx:id="startTime" />
-                                          <TextField fx:id="startTimeInput" promptText="HH:mm" />
-                                          <Label text="End time" />
-                                          <DatePicker fx:id="endTime" />
-                                          <TextField fx:id="endTimeInput" promptText="HH:mm" />
-                                          <Label text="Assigned to" />
-                                          <TextField fx:id="assignedTo" />
+                                          <TitledPane animated="false" text="Add Job" VBox.vgrow="ALWAYS">
+                                             <content>
+                                                <VBox maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" prefHeight="200.0" prefWidth="100.0">
+                                                   <children>
+                                                      <Label text="Title" />
+                                                      <TextField fx:id="title" />
+                                                      <Label text="Description" />
+                                                      <TextArea fx:id="description" prefHeight="200.0" prefWidth="200.0" />
+                                                      <Label text="Address line 1" />
+                                                      <TextField fx:id="addressLine1" />
+                                                      <Label text="Address line 2" />
+                                                      <TextField fx:id="addressLine2" />
+                                                      <Label text="City" />
+                                                      <TextField fx:id="city" />
+                                                      <Label text="Post code" />
+                                                      <TextField fx:id="postCode" />
+                                                      <Label text="Priority" />
+                                                      <ComboBox fx:id="priority" prefWidth="150.0" />
+                                                      <Label text="Start time" />
+                                                      <DatePicker fx:id="startTime" />
+                                                      <Label text="End time" />
+                                                      <DatePicker fx:id="endTime" />
+                                                      <Label text="Assigned to" />
+                                                      <TextField fx:id="assignedTo" />
+                                                   </children>
+                                                </VBox>
+                                             </content>
+                                          </TitledPane>
+                                          <TitledPane fx:id="formPane" animated="false" text="Job Form" VBox.vgrow="ALWAYS">
+                                             <content>
+                                                <VBox fx:id="formVBox" prefHeight="200.0" prefWidth="100.0">
+                                                   <children>
+                                                      <Button fx:id="addQuestionButton" mnemonicParsing="false" onAction="#onQuestionButtonPressed" text="Add Question" />
+                                                   </children>
+                                                </VBox>
+                                             </content>
+                                          </TitledPane>
+                                          <Button fx:id="createJobButton" mnemonicParsing="false" onAction="#onCreateJobPressed" text="Create Job" />
                                        </children>
                                     </VBox>
                                  </content>
-                              </TitledPane>
-                              <TitledPane fx:id="formPane" animated="false" text="Job Form" VBox.vgrow="ALWAYS">
-                                 <content>
-                                    <VBox fx:id="formVBox" prefHeight="200.0" prefWidth="100.0">
-                                       <children>
-                                          <TextField fx:id="formTitle" promptText="Form title" />
-                                          <Button fx:id="addQuestionButton" mnemonicParsing="false" onAction="#onQuestionButtonPressed" text="Add Question" />
-                                       </children>
-                                    </VBox>
-                                 </content>
-                              </TitledPane>
-                              <Button fx:id="createJobButton" mnemonicParsing="false" onAction="#onCreateJobPressed" text="Create Job" />
-                           </children>
-                        </VBox>
-                     </content>
-                  </ScrollPane>
+                              </ScrollPane>
+                           </content>
+                        </Tab>
+                     </tabs>
+                  </TabPane>
                </items>
             </SplitPane>
          </center>

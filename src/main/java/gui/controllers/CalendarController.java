@@ -7,6 +7,7 @@ import com.calendarfx.model.Entry;
 import com.calendarfx.view.CalendarView;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
@@ -16,6 +17,7 @@ import com.calendarfx.model.CalendarSource;
 import javafx.scene.layout.VBox;
 import jobs.JobService;
 import jobs.JobServiceInterface;
+import models.server.HttpRequest;
 import models.server.HttpResponse;
 import models.server.HttpStatus;
 
@@ -27,6 +29,7 @@ import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 public class CalendarController {
 
@@ -70,6 +73,17 @@ public class CalendarController {
         private Button createJobButton;
 
         @FXML
+        private TabPane jobTabPane;
+        @FXML
+        private Tab viewJobTab;
+        @FXML
+        private Tab viewFormTab;
+        @FXML
+        private VBox viewJobVBox;
+        @FXML
+        private VBox viewFormVBox;
+
+        @FXML
         private TitledPane formPane;
         @FXML
         private Button addQuestionButton;
@@ -92,6 +106,7 @@ public class CalendarController {
 
             jobsCalendar = new Calendar("Jobs"); //Calendar specifically for jobs
             jobsCalendar.setStyle(Calendar.Style.STYLE1); //Set colour style
+            jobsCalendar.setReadOnly(true); //Will prevent the user from using built-in functionality to edit the calendar
             // Create a calendar source to group together calendars
             CalendarSource source = new CalendarSource("Field Service");
             source.getCalendars().add(jobsCalendar); //Add the jobs calendar to the calendar source
@@ -120,6 +135,14 @@ public class CalendarController {
                     "Low"
             );
 
+            calendarView.setEntryDetailsCallback(param -> {
+                Entry<String> entry = (Entry<String>) param.getEntry();
+
+                loadEntryDetails(entry);
+
+                return true;
+            });
+
             //Thread to sync all the jobs automatically
             new Thread(() -> {
                 try {
@@ -133,6 +156,73 @@ public class CalendarController {
                 }
             }).start();
         }
+
+        private void loadEntryDetails(Entry<String> jobEntry) {
+            String jobJson = jobEntry.getUserObject(); //Gets the job JSON from the entry
+            JsonObject jobJsonObject = JsonParser.parseString(jobJson).getAsJsonObject();
+
+            //On a new thread send a request to retrieve the form
+            CompletableFuture<JsonObject> formFuture = CompletableFuture.supplyAsync(() -> {
+                HttpClient client = HttpClient.getInstance();
+                HttpResponse response = client.getForm(String.valueOf(jobJsonObject.get("form_name")));
+
+                //An error has occurred trying to retrieve the form
+                if (!response.getStatus().equals(HttpStatus.OK)) {
+                    Platform.runLater(() -> {
+                        Alert formAlert = new Alert(Alert.AlertType.ERROR);
+                        formAlert.setTitle("Form error");
+                        formAlert.setHeaderText("Unable to retrieve form");
+                        formAlert.setHeaderText("An error has occurred whilst trying to retrieve form: " +
+                                String.valueOf(jobJsonObject.get("form_name")) + " from the server");
+                        formAlert.showAndWait();
+                    });
+
+                    return null;
+                }
+
+                JsonObject formJsonObject = JsonParser.parseString(response.getBody()).getAsJsonObject();
+
+                return formJsonObject;
+            });
+
+            JsonObject formJsonObject = formFuture.join();
+
+            //Update the jobs tab
+            viewJobVBox.getChildren().clear();
+            viewJobVBox.getChildren().addAll(
+                    new Label("Job Information"),
+                    new Label("Title: " + jobJsonObject.get("title").getAsString()),
+                    new Label("Description: " + jobJsonObject.get("description").getAsString()),
+                    new Label("Priority: " + jobJsonObject.get("priority").getAsString()),
+                    new Label("Status: " + jobJsonObject.get("status").getAsString()),
+                    new Label("Scheduled start time: " + jobJsonObject.get("scheduled_start_time").getAsString()),
+                    new Label("Scheduled end time: " + jobJsonObject.get("scheduled_end_time").getAsString()),
+                    new Label("Actual start time: " + jobJsonObject.get("actual_start_time").getAsString()),
+                    new Label("Actual end time: " + jobJsonObject.get("actual_end_time").getAsString()),
+                    new Label("Form: " + jobJsonObject.get("form_name").getAsString()),
+                    new Label("Assigned to: " + jobJsonObject.get("assigned_to").getAsString()),
+                    new Label("Created by: " + jobJsonObject.get("created_by").getAsString()),
+                    new Separator(),
+                    new Label("Address"),
+                    new Label("Address line 1: " + jobJsonObject.get("address_line_1").getAsString()),
+                    new Label("Address line 2: " + jobJsonObject.get("address_line_2").getAsString()),
+                    new Label("City: " + jobJsonObject.get("city").getAsString()),
+                    new Label("Post code: " + jobJsonObject.get("post_code").getAsString())
+            );
+
+            //Update the forms tab
+            viewFormVBox.getChildren().clear();
+            if (formJsonObject != null) {
+                //Iterates through all the properties in the form
+                for (String property : formJsonObject.keySet()) {
+                    viewFormVBox.getChildren().add(
+                            new Label(property + ": " + formJsonObject.get(property).getAsString())
+                    );
+                }
+            }
+
+            jobTabPane.getSelectionModel().select(viewJobTab); //Select the job tab
+        };
 
     /**
      * Collects the values from the text fields in the form section and parses them into the correct from json
@@ -191,6 +281,7 @@ public class CalendarController {
 
             //Create an entry object
             Entry<String> job = new Entry<>(jobJsonObject.get("title").getAsString());
+            job.setUserObject(jobJsonObject.toString()); //The job JSON is associated with the entry so can be retrieved later
 
             //Get the scheduled time
             String scheduledStart = jobJsonObject.get("scheduled_start_time").getAsString();
@@ -219,6 +310,9 @@ public class CalendarController {
             jobsCalendar.addEntry(job);
     }
 
+    /**
+     * Removes all the jobs from the calendar
+     */
     public void removeAllJobs() {
         this.jobsCalendar.clear();
     }
