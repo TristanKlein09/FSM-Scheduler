@@ -1,6 +1,7 @@
 package client;
 
 import com.google.gson.Gson;
+import gui.controllers.CalendarController;
 import models.server.HttpRequest;
 import models.server.HttpResponse;
 import models.Pair;
@@ -164,8 +165,6 @@ public class HttpClient {
         sendHttpRequestObj(request);
         return createResponse();
     }
-
-
 
     //----- Getters and setters -----
     public static HttpClient getInstance() {

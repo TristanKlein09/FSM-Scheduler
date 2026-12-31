@@ -9,4 +9,6 @@ public interface JobServiceInterface {
      *                   be converted to entries and added to the database.
      */
     public void loadAllJobs(CalendarController controller);
+
+    public void syncJobs(CalendarController controller);
 }

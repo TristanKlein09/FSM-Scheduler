@@ -37,4 +37,18 @@ public class JobService implements JobServiceInterface {
             }
         }
     }
+
+    /**
+     * Syncs jobs with the server. It deletes all of the jobs on the calendar, then retrieves
+     * and adds all the jobs that are on the server to the calendar.
+     * @param controller the CalendarController class
+     */
+    @Override
+    public void syncJobs(CalendarController controller) {
+        //Remove all the jobs on the calendar
+        controller.removeAllJobs();
+
+        //Request all the jobs
+        loadAllJobs(controller);
+    }
 }

@@ -16,6 +16,8 @@ import com.calendarfx.model.CalendarSource;
 import javafx.scene.layout.VBox;
 import jobs.JobService;
 import jobs.JobServiceInterface;
+import models.server.HttpResponse;
+import models.server.HttpStatus;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -30,6 +32,9 @@ public class CalendarController {
 
         private static final DateTimeFormatter TIME_INPUT_FORMAT = DateTimeFormatter.ofPattern("HH:mm").withResolverStyle(ResolverStyle.STRICT);
         private static final DateTimeFormatter SCHEDULED_TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+        private final long syncSleepInterval = 300000;
+
 
         @FXML
         private StackPane calendarContainer;
@@ -115,6 +120,18 @@ public class CalendarController {
                     "Low"
             );
 
+            //Thread to sync all the jobs automatically
+            new Thread(() -> {
+                try {
+                    Thread.sleep(this.syncSleepInterval); //Waiting for a predefined amount of time
+                    jobService.syncJobs(this);
+                    System.out.println("Sync with the server complete");
+
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                    throw new RuntimeException(e);
+                }
+            }).start();
         }
 
     /**
@@ -202,6 +219,10 @@ public class CalendarController {
             jobsCalendar.addEntry(job);
     }
 
+    public void removeAllJobs() {
+        this.jobsCalendar.clear();
+    }
+
     /**
      * Validates the input fields for the jobs and forms. Checks if any of the fields in the job are null,
      * apart from description and address line 2. Also checks if the time is in the correct format.
@@ -263,13 +284,17 @@ public class CalendarController {
         List<String> errors = validateFields();
 
         if (!errors.isEmpty()) { //If there are any errors create an alert box
-            Alert alert = new Alert(Alert.AlertType.WARNING);
-            alert.setTitle("Invalid job");
-            alert.setHeaderText("Please check the job details.");
-            alert.setContentText(String.join("\n", errors));
-            alert.showAndWait();
+            Alert jobAlert = new Alert(Alert.AlertType.WARNING);
+            jobAlert.setTitle("Invalid job");
+            jobAlert.setHeaderText("Please check the job details.");
+            jobAlert.setContentText(String.join("\n", errors));
+            jobAlert.showAndWait();
             return;
         }
+
+        //Sync with server
+        JobServiceInterface jobService = new JobService();
+        jobService.syncJobs(this);
 
         //Reads all the information from the form field and processes it into a form json
         String form = parseForm();
@@ -284,10 +309,22 @@ public class CalendarController {
 
         //Creates a new job on the server
         HttpClient client = HttpClient.getInstance();
-        HttpRequest
-        client.sendHttpRequestObj();
+        HttpResponse formResponse = client.createForm(formTitle.getText().replace(" ", "_").toLowerCase(), form);
+        HttpResponse jobResponse = client.createJob(job);
 
-        //If successful adds the job to the calendar
+        //Validating the response
+        if (jobResponse.getStatus().equals(HttpStatus.CREATED)) { //Job has been created successfully so can be added to the calendar
+            //Add job to the calendar
+            addJob(job);
+        } else if (jobResponse.getStatus().equals(HttpStatus.NOT_FOUND)) { //An error has occurred trying to locate a resource
+            // Display an error message and do not add to calendar
+            Alert userAlert = new Alert(Alert.AlertType.ERROR);
+            userAlert.setTitle("Invalid Job");
+            userAlert.setHeaderText("An error has occurred, please check job details");
+            userAlert.setContentText(jobResponse.getBody());
+            userAlert.showAndWait();
+        }
+
     }
 
     /**
